@@ -59,16 +59,14 @@ class FireWall implements FireWallInterface
         // if ($state instanceof FireWallState) { /* в остальном случае $state - инстанс FireWallState */}
 
         if ($state === FireWallState::ALLOWED) {
-            $this->allowed = true;
-            $this->forbidden = false;
+            $this->allowed = $this->default_state = true;
             $this->addWhiteList('*.*.*.*');
-            $this->default_state = true;
         } else {
-            $this->allowed = false;
-            $this->forbidden = true;
+            $this->allowed = $this->default_state = false;
             $this->addBlackList('*.*.*.*');
-            $this->default_state = false;
         }
+
+        $this->forbidden = !$this->allowed;
 
         return $this;
     }
@@ -121,6 +119,8 @@ class FireWall implements FireWallInterface
             return $this;
         }
 
+        $this->validateRange($range);
+
         $this->united_list[] = [
             'range'     =>  $range,
             'type'      =>  $type,
@@ -153,6 +153,7 @@ class FireWall implements FireWallInterface
 
             if (empty($ip)) {
                 $this->allowed = $this->default_state;
+                $this->forbidden = !$this->allowed;
                 return $this;
             }
         }
@@ -170,8 +171,9 @@ class FireWall implements FireWallInterface
             $this->allowed = $this->default_state;
         } else {
             $this->allowed = $found_range_definition['type'] === FireWallState::ALLOWED;
-            $this->forbidden = !$this->allowed;
         }
+
+        $this->forbidden = !$this->allowed;
 
         return $this;
     }
@@ -196,6 +198,28 @@ class FireWall implements FireWallInterface
         return usort($this->united_list, function ($left, $right){
             return $right['capacity'] - $left['capacity'];
         });
+    }
+
+    /**
+     * Валидирует строку диапазона; кидает исключение для битого CIDR
+     *
+     * @param string $range
+     * @return void
+     */
+    private function validateRange(string $range):void
+    {
+        if (!str_contains($range, '/')) {
+            return;
+        }
+
+        [$subnet, $prefix] = explode('/', $range, 2);
+
+        $ip_ok = filter_var($subnet, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false;
+        $mask_ok = filter_var($prefix, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 32]]) !== false;
+
+        if (!$ip_ok || !$mask_ok) {
+            throw new \InvalidArgumentException("Invalid CIDR range: '{$range}'");
+        }
     }
 
     /**

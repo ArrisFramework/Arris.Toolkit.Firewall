@@ -299,6 +299,51 @@ class IPTest extends \PHPUnit\Framework\TestCase
 
     /**
      * @return void
+     * @testdox Test invalid CIDR prefix throws InvalidArgumentException
+     */
+    public function testInvalidCidrThrows(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->firewall->addWhiteList('192.168.0.0/33');
+    }
+
+    /**
+     * @return void
+     * @testdox Test non-numeric CIDR prefix throws InvalidArgumentException
+     */
+    public function testInvalidCidrNonNumericThrows(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->firewall->addWhiteList('192.168.0.0/abc');
+    }
+
+    /**
+     * @return void
+     * @testdox Test invalid CIDR subnet throws InvalidArgumentException
+     */
+    public function testInvalidCidrSubnetThrows(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->firewall->addWhiteList('192.168.0.999/24');
+    }
+
+    /**
+     * @return void
+     * @testdox Test valid CIDR edge cases are accepted
+     */
+    public function testValidCidrEdgeCases(): void
+    {
+        $this->firewall->addWhiteList('0.0.0.0/0');
+        $this->firewall->addWhiteList('192.168.0.1/32');
+
+        $this->assertTrue($this->firewall->validate('10.0.0.0')->isAllowed());
+    }
+
+    /**
+     * @return void
      * @testdox Test IP not in range of rules, default state is forbidden
      */
     public function testIPNotInRange()
