@@ -8,6 +8,9 @@ enum FireWallState
     case FORBIDDEN;
     case UNDEFINED;
 
+    /**
+     * @throws \Exception
+     */
     public static function toBoolean(FireWallState $state):bool
     {
         return match($state) {
@@ -16,6 +19,7 @@ enum FireWallState
             self::UNDEFINED     =>  throw new \Exception('Undefined arg')
         };
     }
+
     public static function toEnum(bool $state):FireWallState
     {
         return match($state) {

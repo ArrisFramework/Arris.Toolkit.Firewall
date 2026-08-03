@@ -35,7 +35,7 @@ class FireWall implements FireWallInterface
      * @param bool|FireWallState|null $defaultState
      * @return FireWall
      */
-    public function reset(FireWallState|bool $defaultState = null):FireWall
+    public function reset(FireWallState|bool $defaultState = null):static
     {
         $this->allowed_list = [];
         $this->forbidden_list = [];
@@ -46,7 +46,7 @@ class FireWall implements FireWallInterface
         return $this;
     }
 
-    public function setDefaultState($state):FireWall
+    public function setDefaultState(FireWallState|bool|null $state):static
     {
         if (is_null($state)) {
             $state = FireWallState::FORBIDDEN;
@@ -58,12 +58,14 @@ class FireWall implements FireWallInterface
 
         // if ($state instanceof FireWallState) { /* в остальном случае $state - инстанс FireWallState */}
 
-        if ($state == FireWallState::ALLOWED) {
+        if ($state === FireWallState::ALLOWED) {
             $this->allowed = true;
+            $this->forbidden = false;
             $this->addWhiteList('*.*.*.*');
             $this->default_state = true;
         } else {
             $this->allowed = false;
+            $this->forbidden = true;
             $this->addBlackList('*.*.*.*');
             $this->default_state = false;
         }
@@ -72,7 +74,7 @@ class FireWall implements FireWallInterface
     }
 
 
-    public function addWhiteList($list):FireWall
+    public function addWhiteList(array|string $list):static
     {
         if (is_array($list)) {
             foreach ($list as $l) {
@@ -86,12 +88,12 @@ class FireWall implements FireWallInterface
         return $this;
     }
 
-    public function addAllowed($list):FireWall
+    public function addAllowed(array|string $list):static
     {
         return $this->addWhiteList($list);
     }
 
-    public function addBlackList($list):FireWall
+    public function addBlackList(array|string $list):static
     {
         if (is_array($list)) {
             foreach ($list as $l) {
@@ -105,12 +107,12 @@ class FireWall implements FireWallInterface
         return $this;
     }
 
-    public function addDenied($list):FireWall
+    public function addDenied(array|string $list):static
     {
         return $this->addBlackList($list);
     }
 
-    public function addRange($range, FireWallState $type):FireWall
+    public function addRange($range, FireWallState $type):static
     {
         if (is_array($range)) {
             foreach ($range as $r) {
@@ -144,13 +146,13 @@ class FireWall implements FireWallInterface
         return $this->united_list;
     }
 
-    public function validate($ip = null):FireWall
+    public function validate($ip = null):static
     {
         if (is_null($ip)) {
             $ip = $this->getIP();
 
-            // всё еще может быть ошибка получения IP, значит он невалиден
             if (empty($ip)) {
+                $this->allowed = $this->default_state;
                 return $this;
             }
         }
@@ -228,7 +230,7 @@ class FireWall implements FireWallInterface
         return match (substr_count($range, '*')) {
             4   =>  4_294_967_296,
             3   =>  16_777_216,
-            2   =>  65_636,
+            2   =>  65_536,
             1   =>  256,
             // маски нет, одиночный айпишник
             default =>  1

@@ -20,7 +20,7 @@ interface FireWallInterface
      * @param FireWallState|bool|null $state
      * @return $this
      */
-    public function setDefaultState($state):FireWall;
+    public function setDefaultState(FireWallState|bool|null $state):static;
 
     /**
      * Добавляем диапазон в белый список
@@ -28,7 +28,7 @@ interface FireWallInterface
      * @param $list
      * @return $this
      */
-    public function addWhiteList($list):FireWall;
+    public function addWhiteList(array|string $list):static;
 
     /**
      * Alias of addWhiteList()
@@ -36,7 +36,7 @@ interface FireWallInterface
      * @param $list
      * @return $this
      */
-    public function addAllowed($list):FireWall;
+    public function addAllowed(array|string $list):static;
 
     /**
      * Добавляем диапазон в черный список
@@ -44,7 +44,7 @@ interface FireWallInterface
      * @param $list
      * @return $this
      */
-    public function addBlackList($list):FireWall;
+    public function addBlackList(array|string $list):static;
 
     /**
      * Alias of addBlackList()
@@ -52,7 +52,7 @@ interface FireWallInterface
      * @param $list
      * @return $this
      */
-    public function addDenied($list):FireWall;
+    public function addDenied(array|string $list):static;
 
     /**
      * Добавляем диапазон в конкретный список
@@ -61,7 +61,7 @@ interface FireWallInterface
      * @param FireWallState $type
      * @return $this
      */
-    public function addRange($range, FireWallState $type):FireWall;
+    public function addRange($range, FireWallState $type):static;
 
     /**
      * Возвращает список правил, отсортированных по мощности
@@ -76,7 +76,7 @@ interface FireWallInterface
      * @param $ip
      * @return $this
      */
-    public function validate($ip = null):FireWall;
+    public function validate($ip = null):static;
 
     /**
      * Проверяем, в белом списке ли тестирумый айпишник?
