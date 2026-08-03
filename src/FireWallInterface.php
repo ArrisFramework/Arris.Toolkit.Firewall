@@ -57,11 +57,11 @@ interface FireWallInterface
     /**
      * Добавляем диапазон в конкретный список
      *
-     * @param $range
+     * @param array|string $range
      * @param FireWallState $type
      * @return $this
      */
-    public function addRange($range, FireWallState $type):static;
+    public function addRange(array|string $range, FireWallState $type):static;
 
     /**
      * Возвращает список правил, отсортированных по мощности
@@ -73,10 +73,10 @@ interface FireWallInterface
     /**
      * Тестируем айпишник
      *
-     * @param $ip
+     * @param string|null $ip
      * @return $this
      */
-    public function validate($ip = null):static;
+    public function validate(?string $ip = null):static;
 
     /**
      * Проверяем, в белом списке ли тестирумый айпишник?

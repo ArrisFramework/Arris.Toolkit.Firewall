@@ -110,7 +110,7 @@ class FireWall implements FireWallInterface
         return $this->addBlackList($list);
     }
 
-    public function addRange($range, FireWallState $type):static
+    public function addRange(array|string $range, FireWallState $type):static
     {
         if (is_array($range)) {
             foreach ($range as $r) {
@@ -146,7 +146,7 @@ class FireWall implements FireWallInterface
         return $this->united_list;
     }
 
-    public function validate($ip = null):static
+    public function validate(?string $ip = null):static
     {
         if (is_null($ip)) {
             $ip = $this->getIP();
@@ -201,25 +201,70 @@ class FireWall implements FireWallInterface
     }
 
     /**
-     * Валидирует строку диапазона; кидает исключение для битого CIDR
+     * Валидирует строку диапазона; кидает исключение для нераспознанного формата
      *
      * @param string $range
      * @return void
      */
     private function validateRange(string $range):void
     {
-        if (!str_contains($range, '/')) {
+        if (str_contains($range, '/')) {
+            $this->validateCidr($range);
             return;
         }
 
+        if (str_contains($range, '-')) {
+            [$start, $end] = explode('-', $range, 2);
+
+            if (!$this->isValidIpv4($start) || !$this->isValidIpv4($end)) {
+                throw new \InvalidArgumentException("Invalid IP range: '{$range}'");
+            }
+
+            if (ip2long($start) > ip2long($end)) {
+                throw new \InvalidArgumentException("Reversed IP range: '{$range}'");
+            }
+
+            return;
+        }
+
+        if ($range === '*') {
+            return;
+        }
+
+        if (str_contains($range, '*')) {
+            if (!$this->isValidIpv4(str_replace('*', '0', $range))) {
+                throw new \InvalidArgumentException("Invalid wildcard range: '{$range}'");
+            }
+
+            return;
+        }
+
+        if (!$this->isValidIpv4($range)) {
+            throw new \InvalidArgumentException("Invalid IP address: '{$range}'");
+        }
+    }
+
+    /**
+     * Валидирует CIDR-строку вида 'a.b.c.d/prefix'
+     *
+     * @param string $range
+     * @return void
+     */
+    private function validateCidr(string $range):void
+    {
         [$subnet, $prefix] = explode('/', $range, 2);
 
-        $ip_ok = filter_var($subnet, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false;
+        $ip_ok = $this->isValidIpv4($subnet);
         $mask_ok = filter_var($prefix, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 32]]) !== false;
 
         if (!$ip_ok || !$mask_ok) {
             throw new \InvalidArgumentException("Invalid CIDR range: '{$range}'");
         }
+    }
+
+    private function isValidIpv4(string $ip): bool
+    {
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false;
     }
 
     /**
@@ -354,4 +399,4 @@ class FireWall implements FireWallInterface
 
 }
 
-#-eof-
+#-eof-#

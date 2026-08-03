@@ -81,7 +81,16 @@ Argument is string or array of strings
 
 Range `192.168.0.0/255.255.255.0` not supported now.
 
-- `addRange(range, type)` - type is FireWallState enum value
+- `addRange(array|string $range, FireWallState $type)` - add range(s) to a specific list; `$type` is a `FireWallState` enum value
+
+#### Validation
+
+Every range is validated when added. Malformed input throws `\InvalidArgumentException`:
+
+- bad CIDR: `192.168.0.0/33`, `192.168.0.0/abc`, non-IPv4 subnet `192.168.0.999/24`
+- reversed explicit range: `10.0.0.1-10.0.0.0`
+- malformed wildcard: `192.168.*`
+- non-IPv4 single address: `999.999.999.999`
 
 ## Сomplex and redundant example
 

@@ -344,6 +344,121 @@ class IPTest extends \PHPUnit\Framework\TestCase
 
     /**
      * @return void
+     * @testdox Test allowed/forbidden invariant holds across state changes and validation
+     */
+    public function testAllowedForbiddenInvariant(): void
+    {
+        $this->firewall->reset(true);
+        $this->assertNotEquals($this->firewall->isAllowed(), $this->firewall->isForbidden());
+        $this->assertTrue($this->firewall->isAllowed());
+
+        $this->firewall->validate('10.0.0.1');
+        $this->assertNotEquals($this->firewall->isAllowed(), $this->firewall->isForbidden());
+        $this->assertTrue($this->firewall->isAllowed());
+
+        $this->firewall->reset(false);
+        $this->assertNotEquals($this->firewall->isAllowed(), $this->firewall->isForbidden());
+        $this->assertTrue($this->firewall->isForbidden());
+
+        $this->firewall->validate('10.0.0.1');
+        $this->assertNotEquals($this->firewall->isAllowed(), $this->firewall->isForbidden());
+        $this->assertTrue($this->firewall->isForbidden());
+    }
+
+    /**
+     * @return void
+     * @testdox Test fresh firewall with allowed default state is not forbidden
+     */
+    public function testFreshFirewallAllowedDefault(): void
+    {
+        $fw = new \Arris\Toolkit\FireWall(true);
+        $this->assertTrue($fw->isAllowed());
+        $this->assertFalse($fw->isForbidden());
+    }
+
+    /**
+     * @return void
+     * @testdox Test reversed IP range throws InvalidArgumentException
+     */
+    public function testReversedRangeThrows(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->firewall->addWhiteList('10.0.0.1-10.0.0.0');
+    }
+
+    /**
+     * @return void
+     * @testdox Test garbage range throws InvalidArgumentException
+     */
+    public function testGarbageRangeThrows(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->firewall->addWhiteList('foo-bar');
+    }
+
+    /**
+     * @return void
+     * @testdox Test invalid single IP throws InvalidArgumentException
+     */
+    public function testInvalidSingleIpThrows(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->firewall->addWhiteList('999.999.999.999');
+    }
+
+    /**
+     * @return void
+     * @testdox Test malformed wildcard throws InvalidArgumentException
+     */
+    public function testInvalidWildcardThrows(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->firewall->addWhiteList('192.168.*');
+    }
+
+    /**
+     * @return void
+     * @testdox Test valid single IP is accepted
+     */
+    public function testValidSingleIpAccepted(): void
+    {
+        $this->firewall->addWhiteList('10.0.0.1');
+
+        $this->assertTrue($this->firewall->validate('10.0.0.1')->isAllowed());
+    }
+
+    /**
+     * @return void
+     * @testdox Test valid wildcards are accepted
+     */
+    public function testValidWildcardAccepted(): void
+    {
+        $this->firewall->addWhiteList('*');
+        $this->firewall->addWhiteList('192.168.0.*');
+
+        $this->assertContains('*', array_column($this->firewall->getRanges(), 'range'));
+        $this->assertTrue($this->firewall->validate('192.168.0.77')->isAllowed());
+        $this->assertFalse($this->firewall->validate('192.168.1.1')->isAllowed());
+    }
+
+    /**
+     * @return void
+     * @testdox Test valid explicit range is accepted
+     */
+    public function testValidRangeAccepted(): void
+    {
+        $this->firewall->addWhiteList('10.0.0.5-10.0.0.10');
+
+        $this->assertTrue($this->firewall->validate('10.0.0.7')->isAllowed());
+        $this->assertFalse($this->firewall->validate('10.0.0.4')->isAllowed());
+    }
+
+    /**
+     * @return void
      * @testdox Test IP not in range of rules, default state is forbidden
      */
     public function testIPNotInRange()
