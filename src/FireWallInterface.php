@@ -12,7 +12,7 @@ interface FireWallInterface
      * @param bool|FireWallState|null $defaultState
      * @param bool $deferred_range_sorting
      */
-    public function __construct(FireWallState|bool $defaultState = null, bool $deferred_range_sorting = true);
+    public function __construct(FireWallState|bool|null $defaultState = null, bool $deferred_range_sorting = true);
 
     /**
      * Состояние по-умолчанию для диапазона `*.*.*.*`

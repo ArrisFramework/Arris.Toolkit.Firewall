@@ -23,7 +23,7 @@ class FireWall implements FireWallInterface
      */
     private bool $deferred_range_sorting;
 
-    public function __construct(FireWallState|bool $defaultState = null, bool $deferred_range_sorting = true)
+    public function __construct(FireWallState|bool|null $defaultState = null, bool $deferred_range_sorting = true)
     {
         $this->deferred_range_sorting = $deferred_range_sorting;
         $this->reset($defaultState);
@@ -35,7 +35,7 @@ class FireWall implements FireWallInterface
      * @param bool|FireWallState|null $defaultState
      * @return FireWall
      */
-    public function reset(FireWallState|bool $defaultState = null):static
+    public function reset(FireWallState|bool|null $defaultState = null):static
     {
         $this->allowed_list = [];
         $this->forbidden_list = [];
